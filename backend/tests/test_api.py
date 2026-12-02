@@ -99,7 +99,9 @@ def test_runs_workbook_and_xlsx(client):
     assert [c.value for c in faq[1]] == ["Keyword", "Is FAQ", "Original/Duplicate", "Position", "Abs Position",
                                           "Bucket", "Search Volume"]
     assert faq.max_row == 51
-    assert [c.value for c in book["Bigram"][1]] == ["Bigram", "Count", "Total Search Volume", "Avg Position"]
+    assert [c.value for c in book["Bigram"][1]] == ["Bigram", "Count"]
+    labels = [c.value for c in book["Summary"]["A"]]
+    assert "Average Abs Position" in labels and "ABS POSITION BREAKDOWN" in labels
     assert book["Summary"]["A1"].value == "Ranked Keywords Report"
     assert client.get("/api/runs/999/workbook").status_code == 404
 

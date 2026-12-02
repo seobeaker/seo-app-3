@@ -189,7 +189,7 @@ function Results({ run }: { run: Run }) {
         <div className="card stat">{ic(<List />)}<span className="k">Total keywords</span><span className="v">{nf(n)}</span>
           <span className="s">{run.total_count != null && run.total_count > n ? `${nf(run.total_count)} match in DataForSEO` : `Best position ${s.best_position ?? "–"}`}</span></div>
         <div className="card stat">{ic(<Trend />)}<span className="k">Avg position</span><span className="v">{s.avg_position ?? "–"}</span>
-          <span className="s">Median {s.median_position ?? "–"}</span></div>
+          <span className="s">Median {s.median_position ?? "–"} · avg Abs Position {s.avg_abs_position ?? "–"}</span></div>
         <div className="card stat">{ic(<Search />)}<span className="k">Avg search volume</span><span className="v">{nf(s.avg_search_volume)}</span>
           <span className="s">Total {nf(s.total_search_volume)} / month</span></div>
         <div className="card stat">{ic(<Dollar />)}<span className="k">Total ETV (USD)</span><span className="v">{nf(Math.round(s.total_etv))}</span>

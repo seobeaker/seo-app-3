@@ -9,6 +9,12 @@ def row(kw, pos=1, vol=100, url="https://x.com/", intent="informational"):
             "Search Volume": vol, "URL": url, "ETV (USD)": 1.0, "Days Old": 3, "Search Intent": intent}
 
 
+def test_abs_buckets():
+    assert [a.abs_bucket_for(x) for x in (1, 4, 11, 21, 51, 101, None)] == [
+        "Abs Position 1-3", "Abs Position 4-10", "Abs Position 11-20", "Abs Position 21-50",
+        "Abs Position 51-100", "Abs Position 100+", "Unknown"]
+
+
 def test_bucket_labels_match_notebook():
     assert a.bucket_for(1) == "Top 3 (Position 1-3)"
     assert a.bucket_for(4) == "Page 1 (Position 4-10)"
@@ -53,6 +59,11 @@ def test_summary():
     s = a.summarize(rows)
     assert s["total_keywords"] == 3 and s["avg_position"] == 7.0 and s["total_search_volume"] == 600
     assert {b["bucket"]: b["count"] for b in s["buckets"]}["Top 3 (Position 1-3)"] == 1
+    # row() sets Abs Position = Position + 1 -> 2, 6, 16
+    assert s["avg_abs_position"] == 8.0
+    assert {b["bucket"]: b["count"] for b in s["abs_buckets"]} == {
+        "Abs Position 1-3": 1, "Abs Position 4-10": 1, "Abs Position 11-20": 1, "Abs Position 21-50": 0,
+        "Abs Position 51-100": 0, "Abs Position 100+": 0}
     assert s["intent_available"] and s["intents"][0] == {"intent": "informational", "count": 3}
 
 
@@ -62,12 +73,12 @@ def test_split_keywords_pads_columns():
     assert data[1] == ["shoes", "shoes", None, None, None]
 
 
-def test_ngrams_with_volume_and_position():
+def test_ngrams_count_only():
     rows = [row("buy running shoes", 2, 100), row("best running shoes", 6, 300), row("shoes", 10, 50)]
     uni = {x["phrase"]: x for x in a.ngram_table(rows, 1)}
-    assert uni["shoes"] == {"phrase": "shoes", "count": 3, "total_search_volume": 450, "avg_position": 6.0}
+    assert uni["shoes"] == {"phrase": "shoes", "count": 3}
     bi = a.ngram_table(rows, 2)
-    assert bi[0]["phrase"] == "running shoes" and bi[0]["count"] == 2 and bi[0]["avg_position"] == 4.0
+    assert bi[0] == {"phrase": "running shoes", "count": 2}
     assert a.ngram_table(rows, 3)[0]["count"] == 1
 
 
@@ -113,3 +124,6 @@ def test_workbook_tab_names():
                                                                            "Informational", "Transactional"}
     summary = dict((k, v) for k, v in tabs[0]["rows"])
     assert summary["Position Range"] == "1-20" and summary["Brand Filter"] == "Non-branded only"
+    assert isinstance(summary["Average Abs Position"], float) and "ABS POSITION BREAKDOWN" in summary
+    assert tabs[3]["headers"] == ["Word", "Count"] and tabs[4]["headers"] == ["Bigram", "Count"]
+    assert tabs[5]["headers"] == ["Trigram", "Count"]

@@ -41,6 +41,7 @@ export interface Summary {
   best_position: number | null;
   worst_position: number | null;
   avg_position: number | null;
+  avg_abs_position: number | null;
   median_position: number | null;
   avg_search_volume: number;
   total_search_volume: number;
@@ -50,6 +51,7 @@ export interface Summary {
     within_30: number; days_31_90: number; over_90: number;
   };
   buckets: { bucket: string; count: number }[];
+  abs_buckets: { bucket: string; count: number }[];
   intents: { intent: string; count: number }[];
   intent_available: boolean;
 }

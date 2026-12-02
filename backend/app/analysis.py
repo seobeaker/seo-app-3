@@ -24,6 +24,11 @@ BUCKETS = [
     "Position 21-50", "Position 51-100", "Position 100+",
 ]
 
+ABS_BUCKETS = [
+    ("Abs Position 1-3", 3), ("Abs Position 4-10", 10), ("Abs Position 11-20", 20),
+    ("Abs Position 21-50", 50), ("Abs Position 51-100", 100), ("Abs Position 100+", None),
+]
+
 INTENTS = ["informational", "navigational", "commercial", "transactional"]
 
 # Same starters as the Keyword Splitter notebook. Matched on the first WORD, so "doctor" is not a question.
@@ -53,6 +58,15 @@ def bucket_for(rank: int | None) -> str:
     if rank <= 100:
         return BUCKETS[4]
     return BUCKETS[5]
+
+
+def abs_bucket_for(rank_abs: int | None) -> str:
+    if rank_abs is None:
+        return "Unknown"
+    for label, top in ABS_BUCKETS:
+        if top is None or rank_abs <= top:
+            return label
+    return ABS_BUCKETS[-1][0]
 
 
 def parse_dfs_time(raw: str | None) -> tuple[str | None, datetime | None]:
@@ -138,6 +152,8 @@ def _avg(values: list[float]) -> float | None:
 
 def summarize(rows: list[dict]) -> dict:
     positions = [r["Position"] for r in rows if r["Position"] is not None]
+    abs_positions = [r["Abs Position"] for r in rows if r.get("Abs Position") is not None]
+    abs_buckets = Counter(abs_bucket_for(a) for a in abs_positions)
     vols = [r["Search Volume"] or 0 for r in rows]
     ages = [r["Days Old"] for r in rows if r["Days Old"] is not None]
     buckets = Counter(r["Bucket"] for r in rows)
@@ -147,6 +163,7 @@ def summarize(rows: list[dict]) -> dict:
         "best_position": min(positions) if positions else None,
         "worst_position": max(positions) if positions else None,
         "avg_position": _avg(positions),
+        "avg_abs_position": _avg(abs_positions),
         "median_position": median(positions) if positions else None,
         "avg_search_volume": round(sum(vols) / len(vols)) if vols else 0,
         "total_search_volume": sum(vols),
@@ -160,6 +177,7 @@ def summarize(rows: list[dict]) -> dict:
             "over_90": sum(1 for a in ages if a > 90),
         },
         "buckets": [{"bucket": b, "count": buckets.get(b, 0)} for b in BUCKETS],
+        "abs_buckets": [{"bucket": b, "count": abs_buckets.get(b, 0)} for b, _ in ABS_BUCKETS],
         "intents": [{"intent": i, "count": intents.get(i, 0)} for i in INTENTS],
         "intent_available": bool(intents),
     }
@@ -182,24 +200,17 @@ def split_keywords(rows: list[dict]) -> tuple[list[str], list[list]]:
 
 
 def ngram_table(rows: list[dict], n: int) -> list[dict]:
-    """Count every n-word phrase (lower case) across keywords, with total volume and average position.
+    """Count every n-word phrase (lower case) across keywords, most frequent first.
 
     A phrase that appears twice in one keyword counts twice, as in the splitter notebook.
     """
     count: Counter[str] = Counter()
-    vol: defaultdict[str, int] = defaultdict(int)
-    pos: defaultdict[str, list[int]] = defaultdict(list)
     for r in rows:
         w = words_of(str(r["Keyword"]))
         for i in range(len(w) - n + 1):
-            g = " ".join(w[i:i + n])
-            count[g] += 1
-            vol[g] += r["Search Volume"] or 0
-            if r["Position"] is not None:
-                pos[g].append(r["Position"])
-    out = [{"phrase": g, "count": c, "total_search_volume": vol[g], "avg_position": _avg(pos[g])}
-           for g, c in count.items()]
-    out.sort(key=lambda x: (-x["count"], -x["total_search_volume"], x["phrase"]))
+            count[" ".join(w[i:i + n])] += 1
+    out = [{"phrase": g, "count": c} for g, c in count.items()]
+    out.sort(key=lambda x: (-x["count"], x["phrase"]))
     return out
 
 
@@ -343,6 +354,7 @@ def summary_pairs(run: dict) -> list[list]:
         ["Best Position", s["best_position"]],
         ["Worst Position", s["worst_position"]],
         ["Average Position", s["avg_position"]],
+        ["Average Abs Position", s["avg_abs_position"]],
         ["Average Search Volume", s["avg_search_volume"]],
         ["Total Search Volume", s["total_search_volume"]],
         ["Total ETV (USD)", s["total_etv"]],
@@ -362,6 +374,8 @@ def summary_pairs(run: dict) -> list[list]:
         rows.append(["No timestamps returned", ""])
     rows += [["", ""], ["POSITION BREAKDOWN", ""]]
     rows += [[b["bucket"], b["count"]] for b in s["buckets"] if b["count"]]
+    rows += [["", ""], ["ABS POSITION BREAKDOWN", ""]]
+    rows += [[b["bucket"], b["count"]] for b in s["abs_buckets"] if b["count"]]
     rows += [["", ""], ["SEARCH INTENT", ""]]
     if s["intent_available"]:
         rows += [[i["intent"].capitalize(), i["count"]] for i in s["intents"]]
@@ -379,9 +393,9 @@ def workbook_tables(run: dict) -> list[dict]:
     def ngram(n: int, label: str) -> dict:
         t = ngram_table(rows, n)
         return {"name": {1: "Unique Words", 2: "Bigram", 3: "Trigram"}[n],
-                "headers": [label, "Count", "Total Search Volume", "Avg Position"],
-                "rows": [[x["phrase"], x["count"], x["total_search_volume"], x["avg_position"]] for x in t],
-                "numeric": [1, 2, 3]}
+                "headers": [label, "Count"],
+                "rows": [[x["phrase"], x["count"]] for x in t],
+                "numeric": [1]}
 
     faq = faq_table(rows)
     faq_cols = ["Keyword", "Is FAQ", "Original/Duplicate", "Position", "Abs Position", "Bucket", "Search Volume"]

@@ -60,10 +60,10 @@ type and shows a yellow "Sample data mode" badge.
 
 | Tab | What's in it |
 | --- | --- |
-| Summary | Domain, country, language, rank range, brand filter and terms, API cost, keyword stats, data freshness, position breakdown, search intent counts |
+| Summary | Domain, country, language, rank range, brand filter and terms, API cost, keyword stats (including average Abs Position), data freshness, Position breakdown, Abs Position breakdown, search intent counts |
 | Keywords | Domain, Country, Keyword, Position, Abs Position, Bucket, Search Volume, CPC (USD), URL, ETV (USD), Rank Checked (UTC), Days Old, Rank Checked Before, Volume Data Updated, **Search Intent**. Colours match the notebook. |
 | Split Keywords | Keyword, Word 1, Word 2 and so on, one keyword per row |
-| Unique Words / Bigram / Trigram | Each word or phrase with Count, Total Search Volume and Avg Position |
+| Unique Words / Bigram / Trigram | Each word or phrase with its Count, as in the Keyword Splitter notebook |
 | FAQ Keywords | All keywords with Is FAQ (TRUE when the first word is how, what, is, do, where, can, who, when, why, does or are), Original/Duplicate, Position, Abs Position, Bucket, Search Volume |
 | Clusters | Keywords grouped by shared words, with Keyword Count, Total Search Volume, Avg Position, Best Position, Best-ranking URL and keyword, and the member keywords |
 

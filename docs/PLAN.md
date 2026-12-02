@@ -43,8 +43,9 @@ call is made. The first real fetch will show which it is.
 ## Analysis (no API calls)
 
 - **Split Keywords, Unique Words, Bigram, Trigram** follow the Keyword Splitter notebook. Words are
-  lower-cased and split on spaces. Each phrase also gets the total search volume and average position
-  of the keywords it appears in (counted once per appearance).
+  lower-cased and split on spaces, and each word or phrase gets a Count (every appearance counts).
+- **Summary** adds Average Abs Position under keyword statistics and an Abs Position breakdown
+  (1-3, 4-10, 11-20, 21-50, 51-100, 100+) under the Position breakdown.
 - **FAQ Keywords** lists every keyword. Is FAQ uses the notebook's starter words, but checks the first
   whole word, so "doctor" no longer counts as a "do" question. Original/Duplicate marks a repeat of an
   earlier keyword (ignoring case and extra spaces). DataForSEO normally returns each keyword once per

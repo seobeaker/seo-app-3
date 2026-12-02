@@ -5,12 +5,12 @@ import type { Run, RunListItem, WorkbookTab } from "../types";
 import { Alert, Download, FileIcon } from "./Icons";
 
 const NOTES: Record<string, string> = {
-  "Summary": "Run settings, headline numbers, data freshness, position breakdown and search intent.",
+  "Summary": "Run settings, headline numbers (including average Abs Position), data freshness, Position and Abs Position breakdowns, and search intent.",
   "Keywords": "Every ranked keyword, the same columns as the Domain Keyword Ranking notebook plus Search Intent.",
   "Split Keywords": "One keyword per row, each word in its own column. Kept separate from the Keywords tab.",
-  "Unique Words": "Every single word across the keywords, most frequent first, with total search volume and average position.",
-  "Bigram": "Every two-word phrase across the keywords, with total search volume and average position.",
-  "Trigram": "Every three-word phrase across the keywords, with total search volume and average position.",
+  "Unique Words": "Every single word across the keywords, with how often it appears, most frequent first.",
+  "Bigram": "Every two-word phrase across the keywords, with how often it appears.",
+  "Trigram": "Every three-word phrase across the keywords, with how often it appears.",
   "FAQ Keywords": "All keywords. Is FAQ is TRUE when the first word is how, what, is, do, where, can, who, when, why, does or are. A repeat of an earlier keyword is marked Duplicate.",
   "Clusters": "Keywords grouped by shared words (no extra API call), with total volume and the best-ranking URL in each group.",
 };
