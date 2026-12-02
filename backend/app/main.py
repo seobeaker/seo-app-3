@@ -53,6 +53,8 @@ def create_app(settings: Settings | None = None, client: DataForSEOClient | None
         st = request.app.state.creds.status()
         return {"ok": True, "mock": settings.dataforseo_mock, "credentials_set": st["password_set"],
                 "estimate_usd": request.app.state.rankings.estimate_usd(),
+                "merge_extra_usd": request.app.state.rankings.merge_extra_usd(),
+                "merge_fetch_limit": settings.merge_fetch_limit,
                 "keywords_limit": settings.keywords_limit, "cache_ttl_days": settings.cache_ttl_days}
 
     @app.get("/api/usage")

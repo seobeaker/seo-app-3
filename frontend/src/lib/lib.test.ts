@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { KeywordRow } from "../types";
-import { ageClass, bucketShort, cleanDomain, filterRows, parseTerms, posClass, sortRows } from "./lib";
+import { ageClass, bucketShort, clampCutoff, cleanDomain, mergeLabel, filterRows, parseTerms, posClass, sortRows } from "./lib";
 
 const r = (Keyword: string, Position: number | null, vol: number): KeywordRow => ({
   Domain: "x.com", Country: "Australia", Keyword, Position, "Abs Position": Position, Bucket: "Position 21-50",
@@ -9,6 +9,15 @@ const r = (Keyword: string, Position: number | null, vol: number): KeywordRow =>
 });
 
 describe("lib", () => {
+  it("clamps the near-duplicate cutoff", () => {
+    expect([clampCutoff(95), clampCutoff("70"), clampCutoff(120), clampCutoff(""), clampCutoff("abc"), clampCutoff(88.6)])
+      .toEqual([95, 80, 100, 90, 90, 89]);
+  });
+  it("labels merging", () => {
+    expect(mergeLabel({ merge_variants: true }, 1)).toBe("1 variant merged");
+    expect(mergeLabel({ merge_variants: true }, 1200)).toBe("1,200 variants merged");
+    expect(mergeLabel({})).toBe("Near-duplicates kept");
+  });
   it("parses brand terms", () => {
     expect(parseTerms(" ahm, ahm.com.au ,, ahm ")).toEqual(["ahm", "ahm.com.au"]);
   });

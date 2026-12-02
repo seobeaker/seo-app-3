@@ -20,6 +20,10 @@ The Fetch request is the same one the v8 notebook sends:
 }]
 ```
 
+With **Merge near-duplicates** on (the default), a second request with `"offset": 1000, "limit": 300`
+follows when `total_count` is over 1,000, so about 1,300 rows go into the merge and the top 1,000
+kept keywords come out. The cost of both requests is added together.
+
 Brand terms are regex-escaped and matched anywhere in the keyword, so `ahm` also catches words that
 contain it. The pattern must stay under 1,000 characters.
 
@@ -42,6 +46,13 @@ call is made. The first real fetch will show which it is.
 
 ## Analysis (no API calls)
 
+- **Near-duplicate merging** (`backend/app/variants.py`) runs first, so every count, chart and tab
+  uses the merged list. Layer 1 is an exact fingerprint (lower case, no punctuation, no filler words,
+  base forms, words sorted, numbers kept as they are). Layer 2 is RapidFuzz `token_sort_ratio` on one
+  keyword per layer-1 group, compared only inside blocks that share the same numbers and a word or
+  word start, and accepted only when the differing words are a spacing change or close spellings that
+  also pass the cutoff. Groups are joined with union-find. The kept keyword is the highest search
+  volume, then the best position. Removed rows go to the Merged Variants tab.
 - **Split Keywords, Unique Words, Bigram, Trigram** follow the Keyword Splitter notebook. Words are
   lower-cased and split on spaces, and each word or phrase gets a Count (every appearance counts).
 - **Summary** adds Average Abs Position under keyword statistics and an Abs Position breakdown

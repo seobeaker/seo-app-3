@@ -61,6 +61,10 @@ SAMPLE = [
     ("ahm extras", 1, 1300, 1.70, "/extras", "navigational"),
     ("physio extras cover", 41, 260, 4.40, "/extras/physio", "commercial"),
     ("health cover for couples", 62, 480, 9.30, "/health-insurance/couples", "commercial"),
+    # Near-duplicates of keywords above, so sample mode shows "Merge near-duplicates" at work.
+    ("pet insurance dog", 40, 390, 4.20, "/pet-insurance/dogs", "commercial"),
+    ("extra cover", 12, 320, 6.40, "/extras", "commercial"),
+    ("ahm helth insurance", 3, 170, 3.10, "/", "navigational"),
 ]
 
 
@@ -176,7 +180,8 @@ def respond(endpoint: str, body: list | None) -> dict:
         items.sort(key=lambda it: (it["ranked_serp_element"]["serp_item"]["rank_group"],
                                    -it["keyword_data"]["keyword_info"]["search_volume"]))
         total = len(items)
-        items = items[: int(t.get("limit") or 100)]
+        offset = int(t.get("offset") or 0)
+        items = items[offset: offset + int(t.get("limit") or 100)]
         cost = round(0.012 + 0.00012 * len(items), 5)
         return _ok([{"se_type": "google", "target": t["target"], "location_code": t["location_code"],
                      "language_code": t["language_code"], "total_count": total, "items_count": len(items),

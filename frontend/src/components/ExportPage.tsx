@@ -13,6 +13,7 @@ const NOTES: Record<string, string> = {
   "Trigram": "Every three-word phrase across the keywords, with how often it appears.",
   "FAQ Keywords": "All keywords. Is FAQ is TRUE when the first word is how, what, is, do, where, can, who, when, why, does or are. A repeat of an earlier keyword is marked Duplicate.",
   "Clusters": "Keywords grouped by shared words (no extra API call), with total volume and the best-ranking URL in each group.",
+  "Merged Variants": "Near-duplicates removed before the other tabs were built (plurals, word order, filler words, close spellings), each with the keyword it was merged into. Empty when merging was off.",
 };
 const PREVIEW_ROWS = 300;
 
@@ -48,7 +49,7 @@ export default function ExportPage({ run, onPick }: { run: Run | null; onPick: (
         <section className="card empty-state">
           <div className="ico"><FileIcon /></div>
           <h3>Nothing to export yet</h3>
-          <p className="small">Fetch keywords first, then the eight-tab workbook appears here.</p>
+          <p className="small">Fetch keywords first, then the nine-tab workbook appears here.</p>
           <a className="pill sm" href="#ranking">Go to keyword ranking</a>
         </section>
       </main>
@@ -63,7 +64,7 @@ export default function ExportPage({ run, onPick }: { run: Run | null; onPick: (
       <section className="card hero">
         <p className="eyebrow">Export</p>
         <h1>Excel workbook</h1>
-        <p className="lede">One file with eight tabs. Preview each tab below, then download it.</p>
+        <p className="lede">One file with nine tabs. Preview each tab below, then download it.</p>
         <div className="form" style={{ marginTop: 22 }}>
           <div className="f c6"><label htmlFor="runPick">Fetch</label>
             <select className="sel" id="runPick" value={run.id} onChange={(e) => api.run(Number(e.target.value)).then(onPick)}>
@@ -78,7 +79,7 @@ export default function ExportPage({ run, onPick }: { run: Run | null; onPick: (
         <div className="formfoot">
           <div className="file"><div className="xl">XLSX</div>
             <div><div className="nm">{filename || "…"}</div>
-              <div className="sz">8 tabs · {nf(run.rows.length)} keywords · {p.domain} · {p.location_name}</div></div></div>
+              <div className="sz">9 tabs · {nf(run.rows.length)} keywords · {p.domain} · {p.location_name}</div></div></div>
           <a className="pill" href={api.exportUrl(run.id)}><Download />Download Excel</a>
         </div>
       </section>

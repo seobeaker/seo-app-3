@@ -16,6 +16,8 @@ export interface RankingInput {
   brand_mode: BrandMode;
   brand_terms: string[];
   refresh?: boolean;
+  merge_variants?: boolean;
+  fuzzy_cutoff?: number;
 }
 
 export interface KeywordRow {
@@ -54,6 +56,8 @@ export interface Summary {
   abs_buckets: { bucket: string; count: number }[];
   intents: { intent: string; count: number }[];
   intent_available: boolean;
+  merged_variants?: number;
+  fetched_rows?: number;
 }
 
 export interface RunParams {
@@ -65,12 +69,27 @@ export interface RunParams {
   max_position: number | null;
   brand_mode: BrandMode;
   brand_terms: string[];
+  merge_variants?: boolean;
+  fuzzy_cutoff?: number;
+}
+
+export interface MergedRow {
+  "Merged Keyword": string;
+  "Kept Keyword": string;
+  Reason: string;
+  Similarity: number;
+  "Search Volume": number | null;
+  Position: number | null;
+  URL: string | null;
+  "Kept Search Volume": number | null;
+  "Kept Position": number | null;
 }
 
 export interface Run {
   id: number;
   params: RunParams;
   rows: KeywordRow[];
+  merged?: MergedRow[];
   summary: Summary;
   cost: number;
   cached: boolean;
@@ -101,6 +120,8 @@ export interface Health {
   mock: boolean;
   credentials_set: boolean;
   estimate_usd: number;
+  merge_extra_usd: number;
+  merge_fetch_limit: number;
   keywords_limit: number;
   cache_ttl_days: number;
 }

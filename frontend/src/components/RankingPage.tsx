@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { api } from "../api";
 import {
-  BUCKET_COLORS, INTENT_COLORS, brandLabel, cap, cleanDomain, cutoffLabel, fmtTime, nf, parseTerms, usd,
+  BUCKET_COLORS, INTENT_COLORS, brandLabel, cap, clampCutoff, cleanDomain, cutoffLabel, fmtTime, mergeLabel, nf, parseTerms, usd,
 } from "../lib/lib";
 import type { BrandMode, CredStatus, Health, Market, Run } from "../types";
 import { Alert, Arrow, Clock, Dollar, Download, Info, List, Search, Trend } from "./Icons";
@@ -12,7 +12,10 @@ const CUTOFFS: { v: string; label: string }[] = [
   { v: "50", label: "Top 50" }, { v: "100", label: "Top 100" }, { v: "all", label: "All positions" },
 ];
 
-interface FormState { location: number; language: string; domain: string; cutoff: string; brand: BrandMode; terms: string }
+interface FormState {
+  location: number; language: string; domain: string; cutoff: string; brand: BrandMode; terms: string;
+  merge: boolean; fuzzy: number;
+}
 const FORM_KEY = "sl-ranking-form";
 
 function loadForm(): Partial<FormState> {
@@ -31,6 +34,8 @@ export default function RankingPage({ health, creds, run, onRun }: {
   const [cutoff, setCutoff] = useState(saved.cutoff ?? "100");
   const [brand, setBrand] = useState<BrandMode>(saved.brand ?? "all");
   const [terms, setTerms] = useState(saved.terms ?? "");
+  const [merge, setMerge] = useState(saved.merge ?? true);
+  const [fuzzy, setFuzzy] = useState<string>(String(saved.fuzzy ?? 90));
   const [fresh, setFresh] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -45,8 +50,8 @@ export default function RankingPage({ health, creds, run, onRun }: {
   useEffect(loadMarkets, [creds?.password_set]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    try { localStorage.setItem(FORM_KEY, JSON.stringify({ location, language, domain, cutoff, brand, terms })); } catch { /* ignore */ }
-  }, [location, language, domain, cutoff, brand, terms]);
+    try { localStorage.setItem(FORM_KEY, JSON.stringify({ location, language, domain, cutoff, brand, terms, merge, fuzzy: clampCutoff(fuzzy) })); } catch { /* ignore */ }
+  }, [location, language, domain, cutoff, brand, terms, merge, fuzzy]);
 
   const countries = useMemo(() => {
     const seen = new Map<number, string>();
@@ -75,7 +80,9 @@ export default function RankingPage({ health, creds, run, onRun }: {
       const r = await api.rankings({
         domain: d, location_code: location, language_code: language,
         max_position: cutoff === "all" ? null : Number(cutoff), brand_mode: brand, brand_terms: parseTerms(terms), refresh: fresh,
+        merge_variants: merge, fuzzy_cutoff: clampCutoff(fuzzy),
       });
+      setFuzzy(String(clampCutoff(fuzzy)));
       setDomain(d);
       onRun(r);
     } catch (e) {
@@ -121,6 +128,20 @@ export default function RankingPage({ health, creds, run, onRun }: {
           <div className="f c5"><label htmlFor="brandTerms">Brand terms <span className="hint">· comma separated, matches anywhere in the keyword</span></label>
             <input className="in" id="brandTerms" value={terms} onChange={(e) => setTerms(e.target.value)}
               placeholder="ahm, ahm.com.au" autoComplete="off" disabled={brand === "all"} /></div>
+
+          <div className="f c3"><span className="lbl">Merge near-duplicates</span>
+            <div className="seg" role="group" aria-label="Merge near-duplicates">
+              <button type="button" className={merge ? "on" : ""} onClick={() => setMerge(true)}>On</button>
+              <button type="button" className={!merge ? "on" : ""} onClick={() => setMerge(false)}>Off</button>
+            </div></div>
+          <div className="f c3"><label htmlFor="fuzzy">Match cutoff <span className="hint">· 80 to 100</span></label>
+            <input className="in" id="fuzzy" type="number" min={80} max={100} step={1} value={fuzzy} disabled={!merge}
+              onChange={(e) => setFuzzy(e.target.value)} onBlur={() => setFuzzy(String(clampCutoff(fuzzy)))} /></div>
+          <p className="f c6 small merge-note">
+            {merge
+              ? <>Plurals, word order, filler words (for, the, a, of, to) and close spellings count as one keyword. The one with the highest search volume is kept, and the rest go on the Merged Variants tab. A higher cutoff merges fewer spelling variants.</>
+              : <>Every keyword DataForSEO returns is kept, including plural and singular versions of the same search.</>}
+          </p>
         </form>
 
         {marketsError && (
@@ -139,7 +160,9 @@ export default function RankingPage({ health, creds, run, onRun }: {
               {" · "}<a className="link" href="#settings">Settings</a>
             </span>
             <span className="status">
-              Costs up to {usd(health?.estimate_usd ?? null, 3)} per fetch. The same fetch within {health?.cache_ttl_days ?? 7} days is free from the cache.
+              Costs up to {usd(health?.estimate_usd ?? null, 3)} per fetch
+              {merge && health?.merge_extra_usd ? <>, plus up to {usd(health.merge_extra_usd, 3)} for the extra {nf(health.merge_fetch_limit - health.keywords_limit)} rows that merging needs (only when the domain has more than {nf(health.keywords_limit)} keywords)</> : null}.
+              {" "}The same fetch within {health?.cache_ttl_days ?? 7} days is free from the cache.
             </span>
             <label className="check"><input type="checkbox" checked={fresh} onChange={(e) => setFresh(e.target.checked)} /> Ignore the cache and fetch fresh data</label>
           </div>
@@ -170,7 +193,7 @@ function Results({ run }: { run: Run }) {
         <div><p className="eyebrow blue">Results</p><h2>{p.domain} in {p.location_name}</h2></div>
         <div className="row">
           <span className="meta">
-            {cutoffLabel(p.max_position)} · {brandLabel(p.brand_mode)} · fetched {fmtTime(run.fetched_at)} ·{" "}
+            {cutoffLabel(p.max_position)} · {brandLabel(p.brand_mode)} · {mergeLabel(p, s.merged_variants ?? 0)} · fetched {fmtTime(run.fetched_at)} ·{" "}
             {run.cached ? "from cache, $0" : `cost ${usd(run.cost)}`}
           </span>
           <a className="pill sm" href={`/api/runs/${run.id}/export.xlsx`}><Download />Download Excel</a>
@@ -180,6 +203,11 @@ function Results({ run }: { run: Run }) {
       {!s.intent_available && n > 0 && (
         <div className="alert info"><Info />
           <div><b>Search intent wasn't returned</b> by DataForSEO for this fetch, so that column is blank. No extra paid call was made to fill it.</div></div>
+      )}
+      {p.merge_variants && !!s.merged_variants && (
+        <div className="alert info"><Info />
+          <div><b>{nf(s.merged_variants)} near-duplicate{s.merged_variants === 1 ? "" : "s"} merged</b> (plurals, word order, filler words or close spellings, cutoff {p.fuzzy_cutoff ?? 90}).
+            {" "}Each group keeps the keyword with the highest search volume. The removed ones are listed on the Merged Variants tab of the <a href="#export">Excel export</a>.</div></div>
       )}
       {n === 0 && (
         <div className="alert info"><Info /><div>No keywords matched. Try a wider rank cutoff, a different brand filter, or check the domain ranks in this country.</div></div>

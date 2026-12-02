@@ -11,6 +11,8 @@ from datetime import datetime, timezone
 from statistics import median
 from typing import Iterable
 
+from .variants import MERGED_COLUMNS
+
 # ---------------------------------------------------------------------------
 # Keywords tab
 # ---------------------------------------------------------------------------
@@ -381,6 +383,16 @@ def summary_pairs(run: dict) -> list[list]:
         rows += [[i["intent"].capitalize(), i["count"]] for i in s["intents"]]
     else:
         rows.append(["Not returned by DataForSEO for this fetch", ""])
+    rows += [["", ""], ["NEAR-DUPLICATE MERGING", ""]]
+    if p.get("merge_variants"):
+        rows += [
+            ["Merge near-duplicates", f"On (similarity cutoff {p.get('fuzzy_cutoff', 90)})"],
+            ["Rows fetched", s.get("fetched_rows", s["total_keywords"])],
+            ["Variants merged", s.get("merged_variants", 0)],
+            ["Keywords kept", s["total_keywords"]],
+        ]
+    else:
+        rows.append(["Merge near-duplicates", "Off"])
     return rows
 
 
@@ -413,4 +425,6 @@ def workbook_tables(run: dict) -> list[dict]:
          "numeric": [3, 4, 6]},
         {"name": "Clusters", "headers": cl_cols, "rows": [[c[k] for k in cl_cols] for c in clusters],
          "numeric": [1, 2, 3, 4]},
+        {"name": "Merged Variants", "headers": MERGED_COLUMNS,
+         "rows": [[m.get(c) for c in MERGED_COLUMNS] for m in run.get("merged") or []], "numeric": [3, 4, 5, 7, 8]},
     ]

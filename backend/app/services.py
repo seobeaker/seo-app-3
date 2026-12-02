@@ -7,7 +7,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator
 
-from . import analysis
+from . import analysis, variants
 from .config import Settings
 from .dataforseo import DataForSEOClient, DataForSEOError
 from .db import Database, utcnow
@@ -131,6 +131,8 @@ class RankingRequest(BaseModel):
     brand_mode: Literal["all", "nonbranded", "branded"] = "all"
     brand_terms: list[str] = Field(default_factory=list, max_length=50)
     refresh: bool = False
+    merge_variants: bool = True
+    fuzzy_cutoff: int = Field(default=variants.DEFAULT_CUTOFF, ge=80, le=100)
 
     @field_validator("max_position")
     @classmethod
@@ -156,6 +158,14 @@ class RankingService:
 
     def estimate_usd(self) -> float:
         return round(self.s.price_per_task + self.s.price_per_row * self.s.keywords_limit, 4)
+
+    def extra_rows(self) -> int:
+        return max(0, self.s.merge_fetch_limit - self.s.keywords_limit)
+
+    def merge_extra_usd(self) -> float:
+        """Most the second request (rows past the first 1000) can cost. Only sent when more rows exist."""
+        n = self.extra_rows()
+        return round(self.s.price_per_task + self.s.price_per_row * n, 4) if n else 0.0
 
     async def _market(self, req: RankingRequest) -> dict:
         await self.markets.ensure()
@@ -200,18 +210,37 @@ class RankingService:
         task = self.task(req, domain)
         res = await self.client.call(EP_RANKED, task, estimate=self.estimate_usd(), refresh=req.refresh)
         first = (res["result"] or [None])[0] or {}
-        items = first.get("items") or []
+        items = list(first.get("items") or [])
+        cost, cached, total = float(res["cost"] or 0), res["cached"], first.get("total_count")
+        # One request returns at most 1000 rows, so the extra rows for merging come from a second
+        # request (offset 1000), sent only when DataForSEO has more matching keywords.
+        extra = self.extra_rows() if req.merge_variants else 0
+        if extra and total and total > len(items) and len(items) >= self.s.keywords_limit:
+            page2 = {**task, "offset": len(items), "limit": extra}
+            res2 = await self.client.call(EP_RANKED, page2, estimate=self.merge_extra_usd(), refresh=req.refresh)
+            items += ((res2["result"] or [None])[0] or {}).get("items") or []
+            cost += float(res2["cost"] or 0)
+            cached = cached and res2["cached"]
         rows = analysis.flatten(items, domain, market["location_name"])
+        fetched_rows = len(rows)
+        merged: list[dict] = []
+        if req.merge_variants:
+            rows, merged = variants.apply(rows, self.s.keywords_limit, req.fuzzy_cutoff)
+        else:
+            rows = rows[: self.s.keywords_limit]
         summary = analysis.summarize(rows)
+        summary["merged_variants"] = len(merged)
+        summary["fetched_rows"] = fetched_rows
         _, terms, _ = analysis.build_brand_pattern(req.brand_terms)
         params = {
             "domain": domain, "location_code": req.location_code, "location_name": market["location_name"],
             "language_code": req.language_code, "language_name": market["language_name"],
             "max_position": req.max_position, "brand_mode": req.brand_mode, "brand_terms": terms,
+            "merge_variants": req.merge_variants, "fuzzy_cutoff": req.fuzzy_cutoff,
         }
         result = {
-            "rows": rows, "summary": summary, "cost": res["cost"], "cached": res["cached"],
-            "fetched_at": res["fetched_at"], "total_count": first.get("total_count"),
+            "rows": rows, "merged": merged, "summary": summary, "cost": round(cost, 5), "cached": cached,
+            "fetched_at": res["fetched_at"], "total_count": total,
         }
         run_id = self.db.save_run(params, result)
         return {"id": run_id, "params": params, **result}

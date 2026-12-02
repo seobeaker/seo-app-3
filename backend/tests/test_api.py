@@ -46,7 +46,9 @@ def test_rankings_default_top100(client):
     assert r.status_code == 200, r.text
     j = r.json()
     assert j["params"]["domain"] == "ahm.com.au" and j["params"]["location_name"] == "Australia"
-    assert len(j["rows"]) == 50 and all(x["Position"] <= 100 for x in j["rows"])
+    # 53 sample rows, 4 of them near-duplicates merged by default.
+    assert len(j["rows"]) == 49 and all(x["Position"] <= 100 for x in j["rows"])
+    assert j["summary"]["merged_variants"] == 4 and len(j["merged"]) == 4
     assert j["summary"]["intent_available"] and j["cost"] > 0 and j["cached"] is False
     again = client.post("/api/rankings", json={"domain": "ahm.com.au", **AU}).json()
     assert again["cached"] is True and again["cost"] == 0 and again["id"] != j["id"]
@@ -94,16 +96,43 @@ def test_runs_workbook_and_xlsx(client):
     book = load_workbook(io.BytesIO(r.content))
     assert book.sheetnames == names
     kw = book["Keywords"]
-    assert [c.value for c in kw[1]][-1] == "Search Intent" and kw.max_row == 51
+    assert [c.value for c in kw[1]][-1] == "Search Intent" and kw.max_row == 50
     faq = book["FAQ Keywords"]
     assert [c.value for c in faq[1]] == ["Keyword", "Is FAQ", "Original/Duplicate", "Position", "Abs Position",
                                           "Bucket", "Search Volume"]
-    assert faq.max_row == 51
+    assert faq.max_row == 50
+    mv = book["Merged Variants"]
+    assert [c.value for c in mv[1]][:3] == ["Merged Keyword", "Kept Keyword", "Reason"] and mv.max_row == 5
+    merged = {mv.cell(row=i, column=1).value: mv.cell(row=i, column=2).value for i in range(2, 6)}
+    assert merged["pet insurance dog"] == "pet insurance for dogs" and merged["extra cover"] == "extras cover"
     assert [c.value for c in book["Bigram"][1]] == ["Bigram", "Count"]
     labels = [c.value for c in book["Summary"]["A"]]
     assert "Average Abs Position" in labels and "ABS POSITION BREAKDOWN" in labels
+    assert "NEAR-DUPLICATE MERGING" in labels and "Variants merged" in labels
     assert book["Summary"]["A1"].value == "Ranked Keywords Report"
     assert client.get("/api/runs/999/workbook").status_code == 404
+
+
+def test_merge_off_and_cutoff(client):
+    off = client.post("/api/rankings", json={"domain": "ahm.com.au", **AU, "merge_variants": False}).json()
+    assert len(off["rows"]) == 53 and off["merged"] == [] and off["params"]["merge_variants"] is False
+    strict = client.post("/api/rankings", json={"domain": "ahm.com.au", **AU, "fuzzy_cutoff": 100}).json()
+    # At 100 the misspelling stays; the same-fingerprint variants still merge.
+    assert "ahm helth insurance" in {r["Keyword"] for r in strict["rows"]} and len(strict["rows"]) == 50
+    assert client.post("/api/rankings", json={"domain": "ahm.com.au", **AU, "fuzzy_cutoff": 50}).status_code == 422
+
+
+def test_overfetch_second_page(tmp_path):
+    # Scaled down: 20 per request, 26 when merging, so the 53 sample rows need a second request.
+    app = create_app(make_settings(tmp_path, keywords_limit=20, merge_fetch_limit=26))
+    with TestClient(app) as c:
+        assert c.get("/api/health").json()["merge_extra_usd"] == round(0.012 + 0.00012 * 6, 4)
+        j = c.post("/api/rankings", json={"domain": "ahm.com.au", **AU, "max_position": None}).json()
+        assert len(j["rows"]) == 20 and j["summary"]["fetched_rows"] == 26
+        assert j["cost"] == round(0.012 + 0.00012 * 20 + 0.012 + 0.00012 * 6, 5)
+        off = c.post("/api/rankings", json={"domain": "ahm.com.au", **AU, "max_position": None,
+                                            "merge_variants": False}).json()
+        assert len(off["rows"]) == 20 and off["summary"]["fetched_rows"] == 20
 
 
 def test_spend_cap(tmp_path):

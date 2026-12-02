@@ -78,6 +78,7 @@ h3 { font-size: 16px; font-weight: 600; margin: 0; }
 .seg { display: flex; background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; padding: 3px; height: 46px; }
 .seg button { flex: 1; border: 0; background: none; border-radius: 8px; font-size: 13px; cursor: pointer; color: var(--fg-2); white-space: nowrap; padding: 0 8px; }
 .seg button.on { background: var(--surface); color: var(--fg); box-shadow: 0 1px 3px rgba(0, 0, 0, .08); font-weight: 500; }
+.small.merge-note { align-self: end; margin: 0 0 4px; color: var(--fg-3); }
 .check { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--fg-2); cursor: pointer; }
 .pill { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 46px; padding: 0 26px; border: 0;
   border-radius: 999px; background: var(--orange); color: #fff; font-weight: 600; cursor: pointer;

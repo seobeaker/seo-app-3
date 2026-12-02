@@ -78,3 +78,12 @@ export function fmtTime(iso: string | null | undefined): string {
 export const cutoffLabel = (n: number | null) => (n == null ? "All positions" : `Top ${n}`);
 export const brandLabel = (m: string) =>
   ({ all: "All keywords", nonbranded: "Non-branded only", branded: "Branded only" } as Record<string, string>)[m] ?? m;
+
+/** Keep the near-duplicate similarity cutoff a whole number from 80 to 100 (default 90). */
+export function clampCutoff(v: number | string): number {
+  const n = Math.round(Number(v));
+  return Number.isFinite(n) && String(v).trim() !== "" ? Math.min(100, Math.max(80, n)) : 90;
+}
+
+export const mergeLabel = (p: { merge_variants?: boolean; fuzzy_cutoff?: number }, merged = 0) =>
+  p.merge_variants ? `${merged.toLocaleString("en-AU")} variant${merged === 1 ? "" : "s"} merged` : "Near-duplicates kept";

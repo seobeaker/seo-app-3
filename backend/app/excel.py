@@ -17,9 +17,10 @@ WIDTHS = {
     "Keywords": [20, 15, 34, 10, 12, 24, 14, 10, 45, 11, 18, 10, 18, 20, 15],
     "FAQ Keywords": [40, 10, 18, 10, 12, 24, 14],
     "Clusters": [28, 14, 20, 12, 12, 45, 34, 80],
+    "Merged Variants": [36, 36, 30, 11, 14, 10, 45, 18, 13],
 }
 SECTION_TITLES = {"KEYWORD STATISTICS", "DATA FRESHNESS (rank check age)", "POSITION BREAKDOWN", "ABS POSITION BREAKDOWN",
-                  "SEARCH INTENT"}
+                  "SEARCH INTENT", "NEAR-DUPLICATE MERGING"}
 
 
 def _summary(ws, table: dict) -> None:

@@ -39,6 +39,9 @@ class Settings(BaseSettings):
 
     # Keywords per fetch (DataForSEO returns at most 1000 per call).
     keywords_limit: int = 1000
+    # With "Merge near-duplicates" on, fetch this many rows (a second request for the rows past 1000),
+    # merge the variants, then keep the top keywords_limit.
+    merge_fetch_limit: int = 1300
 
     # Defaults for the UI
     default_country_iso: str = "AU"

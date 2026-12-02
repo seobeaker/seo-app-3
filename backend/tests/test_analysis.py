@@ -118,7 +118,7 @@ def test_workbook_tab_names():
     run["summary"] = a.summarize(run["rows"])
     tabs = a.workbook_tables(run)
     assert [t["name"] for t in tabs] == ["Summary", "Keywords", "Split Keywords", "Unique Words", "Bigram",
-                                         "Trigram", "FAQ Keywords", "Clusters"]
+                                         "Trigram", "FAQ Keywords", "Clusters", "Merged Variants"]
     kw = tabs[1]
     assert kw["headers"][-1] == "Search Intent" and kw["rows"][0][-1] in {"Navigational", "Commercial",
                                                                            "Informational", "Transactional"}

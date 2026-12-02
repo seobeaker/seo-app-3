@@ -11,8 +11,11 @@ and the Keyword Splitter) in one app, in the Search Lab theme.
   up to 1,000 keywords from the DataForSEO Labs **Ranked Keywords** endpoint. Both filters run on the
   DataForSEO side, so the 1,000 are keywords that really meet them. You see summary cards, a
   position-bucket breakdown, a search-intent split and the full table.
-- **Export:** one `.xlsx` with 8 tabs: Summary, Keywords, Split Keywords, Unique Words, Bigram,
-  Trigram, FAQ Keywords and Clusters. The Export page previews each tab first.
+- **Merge near-duplicates (on by default):** plural and singular versions, word order, filler words
+  and close spellings of the same search count as one keyword ("xmas gifts $50" and "xmas gift for
+  $50"). See [Near-duplicate merging](#near-duplicate-merging) below.
+- **Export:** one `.xlsx` with 9 tabs: Summary, Keywords, Split Keywords, Unique Words, Bigram,
+  Trigram, FAQ Keywords, Clusters and Merged Variants. The Export page previews each tab first.
 - **Settings:** your DataForSEO API login and password, with a free **Test connection** button.
 
 Tech: Python FastAPI + httpx + SQLite + openpyxl for the backend, React + TypeScript + Vite for the
@@ -54,7 +57,11 @@ type and shows a yellow "Sample data mode" badge.
 - The same fetch within 7 days comes from the local cache for $0. Tick "Ignore the cache" to pay
   for fresh data.
 - A daily cap (default $2, `DAILY_SPEND_CAP_USD` in `.env`) blocks fetches once it would be passed.
-- Search intent and the analysis tabs make no extra API calls. Clickstream data is not used.
+- With **Merge near-duplicates** on, the app asks for up to 1,300 keywords so that about 1,000 are
+  left after merging. One DataForSEO request returns at most 1,000, so the extra 300 come from a
+  second request that costs at most about **$0.05** more ($0.012 + 300 × $0.00012 = $0.048). It is
+  only sent when the domain has more than 1,000 matching keywords. Turn merging off to skip it.
+- Search intent, merging and the analysis tabs make no extra API calls. Clickstream data is not used.
 
 ## The Excel tabs
 
@@ -66,6 +73,36 @@ type and shows a yellow "Sample data mode" badge.
 | Unique Words / Bigram / Trigram | Each word or phrase with its Count, as in the Keyword Splitter notebook |
 | FAQ Keywords | All keywords with Is FAQ (TRUE when the first word is how, what, is, do, where, can, who, when, why, does or are), Original/Duplicate, Position, Abs Position, Bucket, Search Volume |
 | Clusters | Keywords grouped by shared words, with Keyword Count, Total Search Volume, Avg Position, Best Position, Best-ranking URL and keyword, and the member keywords |
+| Merged Variants | Each near-duplicate that was removed, the keyword it was merged into, the reason, the similarity score, and both keywords' search volume and position. Empty when merging is off. |
+
+## Near-duplicate merging
+
+Runs on the app side after the fetch, before the results, charts and every Excel tab are built.
+
+1. **Same words.** Each keyword is lower-cased, punctuation is removed (so "men's" = "mens" and
+   "t-shirt" = "t shirt"), the filler words *for, the, a, an, of, to* are dropped, each word is reduced
+   to a simple base form ("bags" → "bag", "ladies" → "lady", "silky" → "silk" when "silk" is also in
+   the list), and the words are sorted so word order doesn't matter. Keywords that end up the same are
+   one keyword.
+2. **Close spellings** ([RapidFuzz](https://github.com/rapidfuzz/RapidFuzz), token-sort score). What's
+   left is compared only within small candidate groups, for speed. Two keywords merge when they score
+   at least the **Match cutoff** (default 90, range 80 to 100) *and* the words that differ are a
+   spacing change ("tshirt" / "t shirt") or a near-identical spelling ("helth" / "health").
+   An extra word ("linen pants" / "linen pants sale") never merges.
+3. **Never merged:** keywords with different numbers, sizes or prices ($50 / $100, size 9 / size 10),
+   and a short safety list of look-alike words (dress / dressing, shirt / skirt, mens / womens,
+   glass / glasses and a few more, in `backend/app/variants.py`).
+4. **Which one stays:** the keyword with the highest search volume, ties going to the best position,
+   in its original wording. Search volumes are not added together, because Google already reports
+   close variants of a search under one volume.
+
+The Ranking page shows how many variants were merged, and the Summary tab lists rows fetched,
+variants merged and keywords kept.
+
+Things to know: sorting the words means a reordering with a different meaning would merge too (for
+example a brand name that is also two ordinary words). Check the Merged Variants tab, and turn
+merging off for that fetch if it caught something it shouldn't have. Merging uses only the keyword
+text, so it costs nothing to re-run: the same fetch with a different cutoff comes from the cache.
 
 ## Run without Docker (while developing)
 
