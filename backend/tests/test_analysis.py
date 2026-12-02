@@ -94,11 +94,11 @@ def test_faq_first_word_and_duplicates():
 def test_clusters_shared_words():
     rows = [row("buy running shoes", 3, 100, "https://x.com/a"), row("best running shoes", 1, 300, "https://x.com/b"),
             row("trail running shoes", 7, 50), row("red dress", 2, 80), row("blue dress", 4, 70), row("umbrella", 9, 10)]
-    t = {c["Cluster"]: c for c in a.cluster_table(rows)}
-    assert t["running shoes"]["Keyword Count"] == 3 and t["running shoes"]["Total Search Volume"] == 450
+    t = {c["Cluster Topic"]: c for c in a.cluster_table(rows)}
+    assert t["running shoes"]["Keywords in Cluster"] == 3 and t["running shoes"]["Total Search Volume"] == 450
     assert t["running shoes"]["Best-ranking URL"] == "https://x.com/b" and t["running shoes"]["Best Position"] == 1
-    assert t["dress"]["Keyword Count"] == 2
-    assert t[a.OTHER_CLUSTER]["Keyword Count"] == 1
+    assert t["dress"]["Keywords in Cluster"] == 2
+    assert t[a.OTHER_CLUSTER]["Keywords in Cluster"] == 1
     assert list(t)[-1] == a.OTHER_CLUSTER
 
 

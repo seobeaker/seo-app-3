@@ -72,7 +72,7 @@ type and shows a yellow "Sample data mode" badge.
 | Split Keywords | Keyword, Word 1, Word 2 and so on, one keyword per row |
 | Unique Words / Bigram / Trigram | Each word or phrase with its Count, as in the Keyword Splitter notebook |
 | FAQ Keywords | All keywords with Is FAQ (TRUE when the first word is how, what, is, do, where, can, who, when, why, does or are), Original/Duplicate, Position, Abs Position, Bucket, Search Volume |
-| Clusters | Keywords grouped by shared words, with Keyword Count, Total Search Volume, Avg Position, Best Position, Best-ranking URL and keyword, and the member keywords |
+| Clusters | Keywords grouped by shared words: Cluster Topic, Keywords in Cluster, Total Search Volume, Avg Position, Best Position, Best-ranking URL, Best-ranking Keyword, and Cluster Keywords (the keywords in the group) |
 | Merged Variants | Each near-duplicate that was removed, the keyword it was merged into, the reason, the similarity score, and both keywords' search volume and position. Empty when merging is off. |
 
 ## Near-duplicate merging

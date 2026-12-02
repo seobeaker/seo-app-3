@@ -106,6 +106,8 @@ def test_runs_workbook_and_xlsx(client):
     merged = {mv.cell(row=i, column=1).value: mv.cell(row=i, column=2).value for i in range(2, 6)}
     assert merged["pet insurance dog"] == "pet insurance for dogs" and merged["extra cover"] == "extras cover"
     assert [c.value for c in book["Bigram"][1]] == ["Bigram", "Count"]
+    cl = [c.value for c in book["Clusters"][1]]
+    assert cl[:2] == ["Cluster Topic", "Keywords in Cluster"] and cl[-1] == "Cluster Keywords"
     labels = [c.value for c in book["Summary"]["A"]]
     assert "Average Abs Position" in labels and "ABS POSITION BREAKDOWN" in labels
     assert "NEAR-DUPLICATE MERGING" in labels and "Variants merged" in labels

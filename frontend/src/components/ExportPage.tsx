@@ -25,7 +25,7 @@ function Cell({ v, header }: { v: string | number | boolean | null; header: stri
     return <td className="url"><a href={String(v)} target="_blank" rel="noopener noreferrer">{String(v).replace(/^https?:\/\//, "")}</a></td>;
   }
   if (typeof v === "number") return <td className="num">{Number.isInteger(v) ? nf(v) : v}</td>;
-  if (header === "Keywords") return <td className="wrap">{v}</td>;
+  if (header === "Cluster Keywords") return <td className="wrap">{v}</td>;
   return <td>{v}</td>;
 }
 

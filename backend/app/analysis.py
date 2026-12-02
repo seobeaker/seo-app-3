@@ -319,16 +319,16 @@ def cluster_table(rows: list[dict]) -> list[dict]:
         by_vol = sorted(members, key=lambda m: -(m["Search Volume"] or 0))
         names = [m["Keyword"] for m in by_vol[:25]]
         out.append({
-            "Cluster": label,
-            "Keyword Count": len(members),
+            "Cluster Topic": label,
+            "Keywords in Cluster": len(members),
             "Total Search Volume": sum(m["Search Volume"] or 0 for m in members),
             "Avg Position": _avg([m["Position"] for m in ranked]),
             "Best Position": best["Position"],
             "Best-ranking URL": best["URL"],
             "Best-ranking Keyword": best["Keyword"],
-            "Keywords": "; ".join(names) + (f"; +{len(members) - 25} more" if len(members) > 25 else ""),
+            "Cluster Keywords": "; ".join(names) + (f"; +{len(members) - 25} more" if len(members) > 25 else ""),
         })
-    out.sort(key=lambda c: (c["Cluster"] == OTHER_CLUSTER, -c["Total Search Volume"], c["Cluster"]))
+    out.sort(key=lambda c: (c["Cluster Topic"] == OTHER_CLUSTER, -c["Total Search Volume"], c["Cluster Topic"]))
     return out
 
 
@@ -412,8 +412,8 @@ def workbook_tables(run: dict) -> list[dict]:
     faq = faq_table(rows)
     faq_cols = ["Keyword", "Is FAQ", "Original/Duplicate", "Position", "Abs Position", "Bucket", "Search Volume"]
     clusters = cluster_table(rows)
-    cl_cols = ["Cluster", "Keyword Count", "Total Search Volume", "Avg Position", "Best Position",
-               "Best-ranking URL", "Best-ranking Keyword", "Keywords"]
+    cl_cols = ["Cluster Topic", "Keywords in Cluster", "Total Search Volume", "Avg Position", "Best Position",
+               "Best-ranking URL", "Best-ranking Keyword", "Cluster Keywords"]
     return [
         {"name": "Summary", "headers": ["Metric", "Value"], "rows": summary_pairs(run), "numeric": []},
         {"name": "Keywords", "headers": KEYWORD_COLUMNS, "rows": kw_rows, "numeric": [3, 4, 6, 7, 9, 11]},
